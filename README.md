@@ -49,39 +49,39 @@ awk '/^S/{print ">"$2;print $3}' H_elodes_hfiasm_OMNIC.asm.hic.hap1.p_ctg.gfa > 
 First, we mapped the OmniC reads against the hap1 contigs following the arima pipeline with parameters by default.
 https://github.com/ArimaGenomics/mapping_pipeline/blob/master/arima_mapping_pipeline.sh (Arima Genomics Mapping Pipeline 07/26/2023)
 
-After that, the alignment file found in the REP_DIR variable directory was used as input for YASH
+After that, the alignment file found in the REP_DIR variable directory was used as input for YAHS
 
 ```
-YASH=/yahs
-OUT=H_elodes_hfiasmOMNIC_10k20q.yash
+YAHS=/yahs
+OUT=H_elodes_hfiasmOMNIC_10k20q.yahs
 CONTIGS=H_elodes_hfiasm_10k20q.contigs_OMNIC.fasta
-BAM=./dedup_files_yash/helodes_hifi_omnic_10k20q_yash_rep1.bam
+BAM=./dedup_files_yahs/helodes_hifi_omnic_10k20q_yahs_rep1.bam
 
 samtools faidx $CONTIGS
 
-$YASH -o $OUT $CONTIGS $BAM
+$YAHS -o $OUT $CONTIGS $BAM
 ```
 The scaffolding process resulted in an assembly of 676 scaffolds.
 
-## Rapid manual curation with pretex
+## Rapid manual curation with Pretext
 
-We mapped the OmniC reads against the YASH scaffolding assembly following the arima pipeline with parameters by default like in the previous step.
+We mapped the OmniC reads against the YAHS scaffolding assembly following the arima pipeline with parameters by default like in the previous step.
 https://github.com/ArimaGenomics/mapping_pipeline/blob/master/arima_mapping_pipeline.sh (Arima Genomics Mapping Pipeline 07/26/2023).
 
 Manual curation was performed in PretextViewAi Version 1.0.5
 
-Create pretexmap with PretextMap Version 0.0.9
+Create Pretextmap with PretextMap Version 0.0.9
 
 ```
-samtools view -h helodes_hifi_omnic_10k20q_yash_rep1.bam | PretextMap -o 10k20q_yash_map.pretext --sortby length --sortorder descend --mapq 10
+samtools view -h helodes_hifi_omnic_10k20q_yahs_rep1.bam | PretextMap -o 10k20q_yahs_map.Pretextt --sortby length --sortorder descend --mapq 10
 
 ```
-Add coverage information to pretex map:
+Add coverage information to Pretext map:
 
 ```
 module load minimap2/2.28
 
-ASSEMBLY=H_elodes_hfiasmOMNIC_10k20q.yash_scaffolds_final.fa
+ASSEMBLY=H_elodes_hfiasmOMNIC_10k20q.yahs_scaffolds_final.fa
 READS=DKM_DG_AACE_1_EA103928.BC2092.hifi-reads.10k20q.fastq
 ALNGPREFIX=h_elodes_final
 
@@ -95,21 +95,21 @@ module load bedtools/2.31.0
 
 bedtools genomecov -ibam h_elodes_final.sorted.bam -bg > h_elodes_final.sorted.bedgraph
 
-PretextGraph -i 10k20q_yash_map.pretext -n coverage < h_elodes_final.sorted.bedgraph
+PretextGraph -i 10k20q_yahs_map.Pretextt -n coverage < h_elodes_final.sorted.bedgraph
 
 ```
 
 ```
-Add gaps information to pretex map:
+Add gaps information to Pretext map:
 
-./seqtk cutN -gp10000000 -n1 H_elodes_hfiasmOMNIC_10k20q.yash_scaffolds_final.fa > H_elodes_Ns.bed
+./seqtk cutN -gp10000000 -n1 H_elodes_hfiasmOMNIC_10k20q.yahs_scaffolds_final.fa > H_elodes_Ns.bed
 
 awk 'BEGIN{OFS="\t"}{print $0,1}' H_elodes_Ns.bed  > helodes_Ns_clean.bed
 
-PretextGraph -i 10k20q_yash_map.pretext -n gap < helodes_Ns_clean.bed
+PretextGraph -i 10k20q_yahs_map.Pretextt -n gap < helodes_Ns_clean.bed
 ```
 
-After the manual curation finished, the assembly, consisted of 630 scaffolds, was generated with pretext-to-asm script (https://github.com/sanger-tol/curation-resources) using the agp file from pretext and the uncurated assembly.  
+After the manual curation finished,the assembly, consisting of 630 scaffolds, was generated with Pretextt-to-asm script (https://github.com/sanger-tol/curation-resources) using the agp file from Pretextt and the uncurated assembly.  
 
 ## Decontamination with FCS, tiara and Blobtools 
 
@@ -119,35 +119,35 @@ First, contaminant sequences were identified using FCS v0.5.5, leading to the re
 ```
 module load singularity/4.3.3
 
-INGENOME=He_hfi_OM_10k20q.yash_pretex.fa
+INGENOME=He_hfi_OM_10k20q.yahs_Pretext.fa
 gxdb=databases/gxdb
 
 python3 fcs.py --image fcs-gx.sif screen genome --fasta $INGENOME --out-dir ./gx_out/ --gx-db $gxdb --tax-id 673926 
-python3 fcs.py --image fcs-gx.sif clean genome -i $INGENOME --action-report ./gx_out/He_hfi_OM_10k20q.yash_pretex.673926.fcs_gx_report.txt --output He_hfi_OM_10k20q.yash_pretex_fcs.fa --contam-fasta-out contam.fasta
+python3 fcs.py --image fcs-gx.sif clean genome -i $INGENOME --action-report ./gx_out/He_hfi_OM_10k20q.yahs_Pretext.673926.fcs_gx_report.txt --output He_hfi_OM_10k20q.yahs_Pretext_fcs.fa --contam-fasta-out contam.fasta
 ```
 The filtered assembly was then analyzed with Tiara v1.0.3, retaining a total of 140 sequences classified as Eukarya. 
 ```
 conda activate tiara-env
 
-INPUT=He_hfi_OM_10k20q.yash_pretex_fcs.fa
+INPUT=He_hfi_OM_10k20q.yahs_Pretext_fcs.fa
 
-tiara -i $INPUT -o He_hfi_OM_10k20q.yash_pretex_fcs_tiara.fa --tf all -t 32 -p 0.65 0.60 --probabilities
+tiara -i $INPUT -o He_hfi_OM_10k20q.yahs_Pretext_fcs_tiara.fa --tf all -t 32 -p 0.65 0.60 --probabilities
 
 ```
 Finally, BlobTools v1.1.1 was used for taxonomic assessment and the removal of an additional 18 contaminant sequences. The final curated assembly consisted of 122 scaffolds.
 ```
-ASSEMBLY=He_hfi_OM_10k20q.yash_pretex_fcs_tiara.fa
-ALNGPREFIX=He_hfi_OM_10k20q.yash_pretex_fcs_tiara
+ASSEMBLY=He_hfi_OM_10k20q.yahs_Pretext_fcs_tiara.fa
+ALNGPREFIX=He_hfi_OM_10k20q.yahs_Pretext_fcs_tiara
 diamond blastx --query $ASSEMBLY --max-target-seqs 1 --sensitive --threads 32 --db $DBASES/reference_proteomes.dmnd --tmpdir $TMP --evalue 1e-25 --outfmt 6 --out $ALNGPREFIX.dmdblastx.swp.fmt6.out
-sed -r 's/sp\|//' He_hfi_OM_10k20q.yash_pretex_fcs_tiara.dmdblastx.swp.fmt6.out | sed -r 's/\|\w+//' > He_hfi_OM_10k20q.yash_pretex_fcs_tiara.dmdblastx.swp.fmt6.clean.out
-blobtools taxify -f He_hfi_OM_10k20q.yash_pretex_fcs_tiara.dmdblastx.swp.fmt6.clean.out -m /databases/reference_proteomes_nodups.taxid_map -s 0 -t 2
+sed -r 's/sp\|//' He_hfi_OM_10k20q.yahs_Pretext_fcs_tiara.dmdblastx.swp.fmt6.out | sed -r 's/\|\w+//' > He_hfi_OM_10k20q.yahs_Pretext_fcs_tiara.dmdblastx.swp.fmt6.clean.out
+blobtools taxify -f He_hfi_OM_10k20q.yahs_Pretext_fcs_tiara.dmdblastx.swp.fmt6.clean.out -m /databases/reference_proteomes_nodups.taxid_map -s 0 -t 2
 
 module load minimap2/2.28
 
 DBASES=databases
-ASSEMBLY=eukarya_He_hfi_OM_10k20q.yash_pretex_fcs.fa
+ASSEMBLY=eukarya_He_hfi_OM_10k20q.yahs_Pretext_fcs.fa
 READS=DKM_DG_AACE_1_EA103928.BC2092.hifi-reads.10k20q.fastq
-ALNGPREFIX=He_hfi_OM_10k20q.yash_pretex_fcs_tiara
+ALNGPREFIX=He_hfi_OM_10k20q.yahs_Pretext_fcs_tiara
 
 minimap2 -t 32 -o $ALNGPREFIX.sam -ax map-hifi $ASSEMBLY $READS
 
@@ -157,13 +157,13 @@ samtools sort -o $ALNGPREFIX.sorted.bam $ALNGPREFIX.bam
 
 samtools index $ALNGPREFIX.sorted.bam
 
-blobtools create -i He_hfi_OM_10k20q.yash_pretex_fcs_tiara.fa -b He_hfi_OM_10k20q.yash_pretex_fcs_tiara.sorted.bam -t He_hfi_OM_10k20q.yash_pretex_fcs_tiara.dmdblastx.swp.fmt6.clean.taxified.out -o helodes_blobplot --names names.dmp --nodes nodes.dmp
+blobtools create -i He_hfi_OM_10k20q.yahs_Pretext_fcs_tiara.fa -b He_hfi_OM_10k20q.yahs_Pretext_fcs_tiara.sorted.bam -t He_hfi_OM_10k20q.yahs_Pretext_fcs_tiara.dmdblastx.swp.fmt6.clean.taxified.out -o helodes_blobplot --names names.dmp --nodes nodes.dmp
 blobtools view -i helodes_blobplot.blobDB.json -o helodes_blobplot.out
 blobtools plot -i helodes_blobplot.blobDB.json -o helodes10k20qOmniChifiasm_blobplot.blobtools.plot
 
 ```
 
-## Kmer espectra of the final assembly
+## K-mer spectra of the final assembly
 
 ```
 ./best_k.sh 500000000
@@ -185,8 +185,8 @@ earlGrey -g $GENOME -s hypelodes -o ./earlGreyOutputs -t 32 -d yes -e yes
 
 ## Genome annotation
 
-The annotation of CDS and other genomic elements was performed with the pipepline BRAKER4 v0.5.0-beta. 
-The annotation was performed using RNA from 4 different tissue samples and the Viridiplantae partition of OrthoDB v12 hosted by the University of Greifswald (https://bioinf.uni-greifswald.de/bioinf/partitioned_odb12/). The module for the functional annotation with FANTASIA was enable.
+The annotation of CDS and other genomic elements was performed with the pipeline BRAKER4 v0.5.0-beta. 
+The annotation was performed using RNA from 4 different tissue samples and the Viridiplantae partition of OrthoDB v12 hosted by the University of Greifswald (https://bioinf.uni-greifswald.de/bioinf/partitioned_odb12/). The module for the functional annotation with FANTASIA was enabled.
 
 ```
 module load singularity/3.9.7
